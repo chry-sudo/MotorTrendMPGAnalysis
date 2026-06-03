@@ -1,0 +1,117 @@
+---
+title: 'Motor Trend Analysis: Transmission Type and MPG'
+author: "christianah"
+date: "6/3/2026"
+output: html_document
+---
+
+## Executive Summary
+
+This analysis examines whether automatic or manual transmission is associated with better miles per gallon using the `mtcars` dataset. The main outcome variable is miles per gallon, and the main predictor of interest is transmission type. A simple comparison shows that manual transmission cars have higher average MPG than automatic transmission cars. However, after adjusting for vehicle weight, the estimated independent effect of transmission type becomes smaller. This report uses exploratory analysis, multiple regression models, and residual diagnostics to answer whether manual or automatic transmission is better for MPG and to quantify the MPG difference.
+
+## Data Preparation
+
+```{r setup, echo=TRUE}
+data(mtcars)
+
+mtcars$am <- factor(mtcars$am,
+                    levels = c(0, 1),
+                    labels = c("Automatic", "Manual"))
+
+mtcars$cyl <- factor(mtcars$cyl)
+mtcars$gear <- factor(mtcars$gear)
+mtcars$carb <- factor(mtcars$carb)
+
+str(mtcars)
+```
+
+## Exploratory Data Analysis
+
+The first step was to compare MPG between automatic and manual transmission cars.
+
+```{r exploratory-summary, echo=TRUE}
+aggregate(mpg ~ am, data = mtcars, mean)
+aggregate(mpg ~ am, data = mtcars, sd)
+```
+
+```{r boxplot-mpg-transmission, echo=TRUE}
+boxplot(mpg ~ am,
+        data = mtcars,
+        main = "MPG by Transmission Type",
+        xlab = "Transmission Type",
+        ylab = "Miles per Gallon")
+```
+
+## Model Fitting and Selection
+
+A simple linear regression model was first fitted using transmission type as the only predictor.
+
+```{r simple-model, echo=TRUE}
+model1 <- lm(mpg ~ am, data = mtcars)
+
+summary(model1)
+```
+
+In this simple model, the coefficient for manual transmission represents the unadjusted average MPG difference between manual and automatic cars.
+
+A second model adjusted for vehicle weight, which is strongly related to fuel efficiency.
+
+```{r adjusted-model-weight, echo=TRUE}
+model2 <- lm(mpg ~ am + wt, data = mtcars)
+
+summary(model2)
+```
+
+A third model adjusted for additional vehicle characteristics.
+
+```{r adjusted-model-full, echo=TRUE}
+model3 <- lm(mpg ~ am + wt + hp + cyl, data = mtcars)
+
+summary(model3)
+```
+
+The models were compared using adjusted R-squared, residual standard error, and AIC.
+
+```{r model-comparison, echo=TRUE}
+summary(model1)$adj.r.squared
+summary(model2)$adj.r.squared
+summary(model3)$adj.r.squared
+
+AIC(model1, model2, model3)
+```
+
+The simple model estimates the unadjusted relationship between transmission type and MPG. However, manual and automatic cars differ in other important characteristics, especially vehicle weight. Because weight is strongly associated with MPG, the adjusted model including transmission type and weight provides a more appropriate estimate of the independent relationship between transmission and MPG. The model including weight and transmission was selected as the final model because it improves explanatory power while remaining interpretable and concise.
+
+## Residual Diagnostics
+
+Residual plots were examined to assess whether the final model reasonably satisfies linear regression assumptions.
+
+```{r residual-diagnostics, echo=TRUE}
+par(mfrow = c(2, 2))
+plot(model2)
+par(mfrow = c(1, 1))
+```
+
+The residual diagnostic plots were reviewed for nonlinearity, unequal variance, influential observations, and departures from normality.
+
+## Results and Interpretation
+
+The final model is shown below.
+
+```{r final-model-summary, echo=TRUE}
+summary(model2)
+confint(model2)
+```
+
+In the unadjusted model, manual transmission cars appear to have higher MPG than automatic transmission cars. However, after adjusting for vehicle weight, the estimated MPG difference associated with manual transmission is smaller. In the final model, the coefficient for manual transmission estimates the expected MPG difference between manual and automatic cars with the same vehicle weight.
+
+```{r mpg-difference, echo=TRUE}
+coef(model2)["amManual"]
+confint(model2)["amManual", ]
+```
+
+Manual transmission cars have higher average MPG than automatic transmission cars in the raw data. The simple model estimates this unadjusted difference directly. After adjusting for vehicle weight, the MPG advantage of manual transmission is reduced. Therefore, manual transmission appears better for MPG in the unadjusted comparison, but the adjusted analysis shows that vehicle weight explains much of the observed difference.
+
+## Conclusion
+
+Based on the raw data, manual transmission cars have better MPG than automatic transmission cars. The unadjusted model estimates the average MPG advantage of manual transmission directly. However, after controlling for vehicle weight, the effect of transmission type becomes smaller and less certain. The final model indicates that vehicle weight is a major predictor of MPG, and transmission type alone should not be interpreted without considering other vehicle characteristics.
